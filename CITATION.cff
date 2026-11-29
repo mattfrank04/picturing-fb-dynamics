@@ -15,6 +15,7 @@ version: 1.1.0
 date-released: 2026-11-29
 license: MIT
 repository-code: "https://github.com/mattfrank04/picturing-fb-dynamics"
+doi: 10.5281/zenodo.24664596
 keywords:
   - Fatou-Bieberbach domain
   - Henon map

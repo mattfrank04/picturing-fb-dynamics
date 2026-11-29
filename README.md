@@ -8,6 +8,9 @@ figure in the paper and recomputes every numerical claim in it,
 including the machine-verified computation behind Proposition 6.5.
 The other proofs in the paper can be checked by hand.
 
+Version 1.1.0, the version cited in the paper, is archived on Zenodo
+as [doi:10.5281/zenodo.24664596](https://doi.org/10.5281/zenodo.24664596).
+
 `fnum.py` and `common.py` are shared with `picturing-fb-reals`.  Apart
 from docstrings, and except that `common.FIG_SUFFIX` is empty here,
 they match the version of that repository that will accompany the
