@@ -21,7 +21,7 @@ import make_fig_flow as F5      # noqa: E402
 from kdir import K_dir          # noqa: E402
 
 matplotlib.rcParams.update(common.LIGHT_BOLD)
-FILL = '#dce9f5'
+FILL = F5.GREY_FILL
 WINDOWS = ((-4.05, -3.82, -32.5, -30.0), (3.24, 3.47, -24.5, -22.0))
 # P^{-1} of the highest points of the inner and outer boundary arches
 # (0.0677758, -1.9715583) and (-0.0662941, 1.7220045), found by bisection

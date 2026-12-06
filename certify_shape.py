@@ -1,11 +1,12 @@
-"""Certificate for Proposition 6.5 (the shape of xi): in each period,
-xi has exactly two critical points, a nondegenerate minimum and a
-nondegenerate maximum, and its extreme values xi_- and xi_+ lie in
-the printed intervals.
+"""Independent interval-arithmetic check of Proposition 6.6 and the
+sharper extrema stated after it: in each period, xi has exactly two
+critical points, a nondegenerate minimum and a nondegenerate maximum,
+and its extreme values xi_- and xi_+ lie in the printed intervals.
+The proof in the paper relies instead on certify_xi_fourier.py.
 
     python certify_shape.py        (a few seconds)
 
-The computation follows Appendix B of the paper.  All arithmetic is
+The paper does not describe this computation.  All arithmetic is
 on intervals of integers in units of 10^-65 (SCALE), rounded outward.
 
 1. With lambda_u = (3 + sqrt 13)/4, the curve phi(t) = (x(t),

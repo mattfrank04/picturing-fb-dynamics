@@ -1,4 +1,4 @@
-"""The former Figures 1 and 2 (no longer in the paper; Figure 8 is
+"""The former Figures 1 and 2 (no longer in the paper; Figure 9 is
 drawn by make_fig_profile.py from the same caches): the curves in S
 along which u is real, traced from the zeros of u to the ends where
 u -> +inf (Figure 1) or u -> -inf (Figure 2), and v/u along them.

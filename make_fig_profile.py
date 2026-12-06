@@ -1,9 +1,11 @@
-"""Figures 3, 4, 8 and 7: the real zero curve of f, the profile xi, the
-complex sheets, and the family P_{c,d}.
+"""Figures 3, 4, 6, 9 and 8: the real zero curve of f, the profile xi,
+the ends of the real zero curve, the complex sheets, and the family
+P_{c,d}.
 
   fig_zero_J      J = Omega n {x = 0}, its images P^n(J), n <= 6, their
                   height above U, and the arcs in linearized coordinates
-  fig_profile     xi with the flow-line crossings; slope of the edges
+  fig_profile     xi with the flow-line crossings
+  fig_edges       v/u on the two ends of the real zero curve, against xi
   fig_sheets_v    v/u along the complex sheets (u -> -inf, u -> +inf)
   fig_family      amplitude of xi_{c,d} across the family P_{c,d}
 
@@ -11,7 +13,8 @@ The real zero curve of f is K(J), and K(Q^k(J)) = 4^{-k} K(J), so in the
 coordinates (log_4 u, v/u - 1) the arc for k is the end of the zero curve
 shifted by -k.  Uses cache/edges.npy and the sheet caches of common.py;
 the family data are cached in cache/family.json (about 7 minutes the
-first time).  About 1 minute otherwise.
+first time). --recompute refreshes only the family data. About 1 minute
+otherwise.
 
     python make_fig_profile.py [--recompute]
 """
@@ -22,6 +25,7 @@ import numpy as np
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+from matplotlib.patches import Patch
 from scipy.interpolate import CubicSpline
 
 import fnum
@@ -69,9 +73,66 @@ def basin(ax, lim, grid=(1400, 3000), pad=.1):
     ys = np.linspace(lim[2] - pad, lim[3] + pad, grid[1])
     inside = fnum.in_basin(xs[None, :], ys[:, None])
     ax.contourf(xs, ys, inside.astype(float), levels=[.5, 1.5],
-                colors=['#f1f1f1'], zorder=0)
+                colors=[F5.GREY_FILL], zorder=0)
     ax.contour(xs, ys, inside.astype(float), levels=[.5], colors='k',
                linewidths=.8)
+
+
+def spread(y, gap, iters=50):
+    """Positions near the sorted values y, at least gap apart."""
+    y = np.asarray(y, float)
+    p = y.copy()
+    for _ in range(iters):
+        for i in range(1, len(p)):
+            p[i] = max(p[i], p[i - 1] + gap)
+        for i in range(len(p) - 2, -1, -1):
+            p[i] = min(p[i], p[i + 1] - gap)
+        p += np.mean(y - p)
+    return p
+
+
+def entry_labels(ax, curves, gap_frac=0.055, fs=6.5, dx=6.0, dx_right=1.5,
+                 nudge=None):
+    """Label each curve, given as (x, y, text, color), where it first
+    enters the axes: outside the left edge (with short leaders, spread
+    apart), or just inside the top or bottom edge, dx points to the right
+    of the curve (or dx_right points to its left, near the right edge);
+    nudge maps a label to an extra shift in points."""
+    nudge = nudge or {}
+    x0, x1 = ax.get_xlim()
+    y0, y1 = ax.get_ylim()
+    left = []
+    for x, y, txt, c in curves:
+        ins = (x >= x0) & (x <= x1) & (y >= y0) & (y <= y1)
+        ent = [i for i in range(1, len(x)) if ins[i] and not ins[i - 1]]
+        if not ent:
+            continue
+        i = ent[0]
+        if x[i - 1] < x0:
+            left.append((y[i], txt, c))
+        elif y[i - 1] > y1 or y[i - 1] < y0:
+            top = y[i - 1] > y1
+            right = x[i] > x1 - 0.06*(x1 - x0)
+            ax.annotate(txt, (x[i], y1 if top else y0),
+                        xytext=((-dx_right if right else dx)
+                                + nudge.get(txt, 0),
+                                -1.5 if top else 1.5),
+                        textcoords='offset points', color=c, fontsize=fs,
+                        ha='right' if right else 'left',
+                        va='top' if top else 'bottom')
+    if not left:
+        return
+    left.sort()
+    ys = np.array([v for v, _, _ in left])
+    pos = spread(ys, gap_frac*(y1 - y0))
+    tr = matplotlib.transforms.blended_transform_factory(ax.transAxes,
+                                                         ax.transData)
+    for (v, txt, c), yp in zip(left, pos):
+        ax.add_line(plt.Line2D([0, -0.006, -0.012], [v, v, yp],
+                               transform=tr, color=c, lw=.6,
+                               clip_on=False))
+        ax.text(-0.015, yp, txt, transform=tr, color=c, fontsize=fs,
+                ha='right', va='center')
 
 
 def fig_zero_J(xi, out=None):
@@ -84,7 +145,7 @@ def fig_zero_J(xi, out=None):
     # top row: the panel sizes and positions of Figure 2 (inches)
     FW, PH = 6.5, 2.42
     WL, WR = PH/F5.ASPECT[0], PH/F5.ASPECT[1]
-    X0, GAP, TOP, ROWGAP, CH, BOT = 0.55, 0.75, 0.3, 0.62, 1.95, 0.95
+    X0, GAP, TOP, ROWGAP, CH, BOT = 0.55, 0.75, 0.3, 0.62, 1.95, 0.72
     FH = TOP + PH + ROWGAP + CH + BOT
     fig = plt.figure(figsize=(FW, FH))
     ytop = (FH - TOP - PH)/FH
@@ -107,6 +168,7 @@ def fig_zero_J(xi, out=None):
         sec.set_ticks(v)
         sec.tick_params(direction='in', length=6, width=.9, color='0.25',
                         labeltop=False, labelright=False)
+    sign = {1: '+', -1: '-'}
     for w1, ls in ((F5.W_ENDS[1], '-'), (F5.W_ENDS[0], DASH)):
         x, y = j_curve(w1, 8000)
         a.plot(x, y, color='k', lw=1.4, ls=ls, zorder=5)
@@ -124,6 +186,10 @@ def fig_zero_J(xi, out=None):
         ax.tick_params(labelsize=8)
         ax.set_xlabel('$x$', labelpad=1)
         ax.set_ylabel('$y$', labelpad=1)
+    # (c): the y-axis on the right, and each arc labelled n^+ or n^-
+    # (from w > 0 or w < 0) where it enters
+    c.yaxis.tick_right()
+    c.yaxis.set_label_position('right')
     a.set_title(r'(a) $\mathbf{J}=\mathbf{\Omega}\cap\{x=0\}$ and '
                 r'$P^n(\mathbf{J})$',
                 fontsize=9.5, loc='left')
@@ -131,7 +197,10 @@ def fig_zero_J(xi, out=None):
                 r'$\mathbf{U}$', fontsize=9.5, loc='left')
     D = common.edge_data(False)
     th = np.linspace(0, 2, 1500)
+    c.axhspan(1 + xi(th).min(), 1 + xi(th).max(), color=F5.PINK,
+              zorder=0)
     c.plot(th, 1 + xi(th), color=PURPLE, lw=3, alpha=.45, zorder=2)
+    c_curves = []
     for side, ls in ((1, '-'), (-1, DASH)):
         Es = D[D[:, 0] == side]
         L, r = Es[:, 1], 1 + Es[:, 2]
@@ -143,6 +212,8 @@ def fig_zero_J(xi, out=None):
                 T, R = L - k, r
             ok = (T > -0.05) & (T < 2.05)
             c.plot(T[ok], R[ok], color=col(n), lw=1, ls=ls)
+            c_curves.append((T[ok], R[ok], r'$%d^{%s}$' % (n, sign[side]),
+                             col(n)))
     c.set(xlim=(0, 2), ylim=(1 - 3e-4, 1 + 4e-4))
     c.set_xticks([0, .5, 1, 1.5, 2])
     c.set_yticks([0.9998, 0.9999, 1, 1.0001, 1.0002, 1.0003, 1.0004])
@@ -152,26 +223,30 @@ def fig_zero_J(xi, out=None):
     c.tick_params(labelsize=8)
     c.set_xlabel(r'$\log_4 u$', labelpad=1)
     c.set_ylabel('$v/u$')
+    entry_labels(c, c_curves, nudge={r'$4^{-}$': -1.8})
     c.set_title(r'(c) the same arcs in linearized coordinates: '
                 r'$K(P^n(\mathbf{J}))=M^nK(\mathbf{J})$ converges onto '
                 r'$K(\mathbf{U})$',
                 fontsize=9.5, loc='left')
     h = [plt.Line2D([], [], color='k', lw=1.4, label=r'$\mathbf{J}$'),
          plt.Line2D([], [], color=PURPLE, lw=2.4, alpha=.5,
-                    label=r'$\mathbf{U}$, $K(\mathbf{U})$')]
-    h += [plt.Line2D([], [], color=col(n), lw=1.2, label='$n=%d$' % n)
-          for n in range(1, 7)]
-    h += [plt.Line2D([], [], color='.3', lw=1, label='from $w>0$'),
-          plt.Line2D([], [], color='.3', lw=1, ls=DASH, label='from $w<0$')]
+                    label=r'$\mathbf{U}$, $K(\mathbf{U})$'),
+         Patch(fc=F5.PINK, ec='none', label=r'range of $1+\xi$')]
+    h += [plt.Line2D([], [], color='.3', lw=1,
+                     label=r'$n^+$: $P^n$ of $\mathbf{J}$ for $w>0$'),
+          plt.Line2D([], [], color='.3', lw=1, ls=DASH,
+                     label=r'$n^-$: for $w<0$')]
     fig.legend(handles=h, loc='lower center', ncol=5, fontsize=7.6,
                frameon=False, bbox_to_anchor=(0.53, 0.0))
     common.savefig(fig, common.figure_path('fig_zero_J', out), dpi=150)
 
 
-def fig_profile(xi, E, out=None):
+def fig_profile(xi, out=None):
+    """Figure 4: xi, with the crossings of the orange and green flow
+    lines (Corollary 7.2)."""
     from scipy.optimize import brentq
-    fig = plt.figure(figsize=(6.5, 4.9))
-    ax = fig.add_axes([0.11, 0.48, 0.86, 0.45])
+    fig = plt.figure(figsize=(6.5, 2.75))
+    ax = fig.add_axes([0.11, 0.15, 0.86, 0.80])
     th = np.linspace(0, 2, 2000)
     ax.axhspan(1 + xi(th).min(), 1 + xi(th).max(), color='#efe6f5',
                zorder=0)
@@ -202,30 +277,39 @@ def fig_profile(xi, E, out=None):
     ax.minorticks_off()
     ax.set_xlabel(r'$\log_4 u$', labelpad=1)
     ax.set_ylabel(r'$v/u$')
-    ax.set_title(r'(a) the branch $\mathbf{U}$ and two flow lines, in '
-                 r'linearized coordinates', fontsize=9.5, loc='left')
     ax.legend(fontsize=7.6, ncol=2, frameon=False, loc='upper left')
-    b = fig.add_axes([0.11, 0.08, 0.86, 0.27])
-    LL = np.linspace(1.5, 4, 3000)
-    b.plot(LL, 1 + xi(LL) + xi(LL, 1)/np.log(4), color=PURPLE, lw=3,
-           alpha=.35, label=r"$1+\xi+\xi'/\log4$ from $K(\mathbf{U})$")
+    common.savefig(fig, common.figure_path('fig_profile', out), dpi=150)
+
+
+def fig_edges(xi, E, out=None):
+    """Figure 6: v/u on the two ends of the real zero curve of f against
+    log_4 u, approaching 1 + xi (Theorem 7.6)."""
+    X0, X1 = 1.5, 5.5
+    LL = np.linspace(X0, X1, 4000)
+    fig = plt.figure(figsize=(6.5, 2.75))
+    a = fig.add_axes([0.11, 0.15, 0.86, 0.66])
+    a.axhspan(1 + xi(LL).min(), 1 + xi(LL).max(), color='#efe6f5',
+              zorder=0)
+    a.axhline(1, color='0.45', lw=0.8, ls=(0, (4, 3)), zorder=1,
+              label=r'$v=u$')
+    a.plot(LL, 1 + xi(LL), color=PURPLE, lw=3, alpha=.35, zorder=2,
+           label=r'$1+\xi(\log_4u)$, from $K(\mathbf{U})$')
     for side, col, nm in ((1, RED, r'end $w\to w_+$'),
                           (-1, BLUE, r'end $w\to w_-$')):
-        sp = E[side]
-        b.plot(LL, 1 + sp(LL) + sp(LL, 1)/np.log(4), color=col, lw=.8,
-               label=nm)
-    b.set(xlim=(1.5, 4), ylim=(1 - 1.5e-3, 1 + 1.5e-3))
-    b.set_xticks([1.5, 2, 2.5, 3, 3.5, 4])
-    b.set_yticks([0.999, 1, 1.001])
-    b.set_yticklabels(['0.999', '1', '1.001'])
-    b.minorticks_off()
-    b.set_xlabel(r'$\log_4 u$', labelpad=1)
-    b.set_ylabel(r"$dv/du$", fontsize=8.5)
-    b.set_title('(b) the slope of the two ends of the real zero curve of $f$',
-                fontsize=9.5, loc='left')
-    b.legend(fontsize=7.4, ncol=3, frameon=False, loc='lower right')
-    b.tick_params(labelsize=8)
-    common.savefig(fig, common.figure_path('fig_profile', out), dpi=150)
+        a.plot(LL, 1 + E[side](LL), color=col, lw=.9, zorder=3, label=nm)
+    a.set(xlim=(X0, X1), ylim=(1 - 2.6e-4, 1 + 2.6e-4))
+    a.set_xticks(np.arange(X0, X1 + 1e-9, 0.5))
+    a.set_yticks([0.9998, 0.9999, 1, 1.0001, 1.0002])
+    a.set_yticklabels(['0.9998', '0.9999', '1', '1.0001', '1.0002'])
+    a.minorticks_off()
+    a.set_xlabel(r'$\log_4 u$', labelpad=1)
+    a.set_ylabel(r'$v/u$')
+    h, lab = a.get_legend_handles_labels()
+    order = [1, 2, 3, 0]
+    a.legend([h[i] for i in order], [lab[i] for i in order], fontsize=7.6,
+             ncol=4, frameon=False, loc='lower left',
+             bbox_to_anchor=(0, 1.02), borderaxespad=0)
+    common.savefig(fig, common.figure_path('fig_edges', out), dpi=150)
 
 
 def fig_sheets_v(out=None):
@@ -261,8 +345,10 @@ def fig_sheets_v(out=None):
         Es = D[D[:, 0] == side]
         b.plot(1e4*Es[:, 2], 0*Es[:, 1], color=col, lw=2.2, zorder=4,
                solid_capstyle='butt')
-    for s in (1, -1):
-        b.axvline(s*1e4*AMP, ls=':', color='0.35', lw=.8)
+    th = np.linspace(0, 1, 2000)
+    xi = xi_series()
+    b.axvspan(1e4*xi(th).min(), 1e4*xi(th).max(), color=F5.PINK,
+              zorder=0)
     b.set(xlim=(-2.5, 2.5), ylim=(-1.6e-5, 1.6e-5))
     b.set_yticks([-1e-5, 0, 1e-5])
     b.set_yticklabels(['$-10^{-5}$', '0', '$10^{-5}$'])
@@ -290,7 +376,7 @@ def family_data(recompute=False):
     rows = []
     for d, cs in FAMILY.items():
         for c in cs:
-            a, ph = xi_size.phi(c, d, N=24)
+            a, ph = xi_size.gamma(c, d, N=24)
             rows.append((d, float(xi_size.mpf_c(c)),
                          float(xi_size.mp.log10(a)),
                          float(ph)))
@@ -328,8 +414,8 @@ def fig_family(rows, out=None):
                 loc='left')
     b.set(xlim=(0, 3.1), ylim=(0.5, 3.4))
     b.set_xlabel(r'$\log c$')
-    b.set_ylabel(r'$\varphi(c)$', fontsize=9)
-    b.set_title(r'(b) $\varphi(c)\to\pi/(d-1)$?', fontsize=9, loc='left')
+    b.set_ylabel(r'$\gamma_d(c)$', fontsize=9)
+    b.set_title(r'(b) $\gamma_d(c)\to\pi/(d-1)$?', fontsize=9, loc='left')
     for ax in (a, b):
         ax.tick_params(labelsize=8)
     fig.tight_layout()
@@ -340,7 +426,8 @@ def main(recompute=False):
     xi = xi_series()
     E = edges()
     fig_zero_J(xi)
-    fig_profile(xi, E)
+    fig_profile(xi)
+    fig_edges(xi, E)
     fig_sheets_v()
     fig_family(family_data(recompute))
 

@@ -1,8 +1,9 @@
 """Recompute every numerical claim in the paper and print each value
 next to the value stated in the paper (about 3 minutes, plus about 4
 minutes the first time, to fill cache/).  Labels refer to "Log-Periodic
-Oscillations toward the Edge of Fatou-Bieberbach Domains"; FrI refers to
-the companion paper.
+Oscillations toward the Edge of an Attracting Basin"; claims labelled
+'Code check' test the numerical tools rather than a statement of the
+paper.
 
     python claims.py [--recompute]
 
@@ -16,6 +17,7 @@ import numpy as np
 import mpmath as mp
 from scipy import ndimage
 import fnum
+import flows
 import common
 
 P, P_inv = fnum.P, fnum.P_inv
@@ -78,7 +80,7 @@ def real_segment():
             U, Sv, V = mp.svd_r(A)
             ang = mp.degrees(mp.acos(abs(V[1, 0])))
             rows.append((w, alt, signs, ang))
-    report('Prop. 2.11', 'x_n - 3/4 alternates in sign along the endpoint '
+    report('Prop. 2.8', 'x_n - 3/4 alternates in sign along the endpoint '
            'orbits; x_n\' has one sign (n >= 1 at w+, n >= 2 at w-)',
            'yes; yes', '; '.join('w = %s: %s, %s' % (mp.nstr(w, 8), a, s)
                                  for w, a, s, _ in rows))
@@ -101,12 +103,12 @@ def edge_slopes(D):
 
 
 def orbit_of_085():
-    """Prop. 2.11: the orbit of (0.85, 0) enters [0, 3/4)^2."""
+    """Prop. 2.8: the orbit of (0.85, 0) enters [0, 3/4)^2."""
     w = Fraction(85, 100)
     x1 = w*w
     x2 = x1*x1 + w/4
     x3 = x2*x2 + x1/4
-    report('Prop. 2.11', 'orbit of (0.85, 0): x_2, x_3 in [0, 3/4)',
+    report('Prop. 2.8', 'orbit of (0.85, 0): x_2, x_3 in [0, 3/4)',
            'about 0.7345, 0.7201', '%.6f, %.6f (exact rationals)'
            % (float(x2), float(x3)))
 
@@ -141,29 +143,72 @@ def graph_of_branch():
                             and np.all(Ky[ok] >= B[ok, 1]))))
 
 
+def bounds_on_xi():
+    """Prop. 6.6, Cor. 6.7 and App. B: the certificate of
+    certify_xi_fourier.py, and the independent check of
+    certify_xi_integer.py (about 80 s)."""
+    import certify_xi_fourier as cf
+    cf.main()
+    report('Prop. 6.6, Cor. 6.7, App. B',
+           '1.09e-4 < -xi_- < 1.6e-4, 1.09e-4 < xi_+ < 1.61e-4; '
+           'exactly one nondegenerate maximum and minimum per period; '
+           'minimal period 1',
+           'certified', 'certified')
+    import certify_xi_integer as ci
+    count, u_lo, u_hi = ci.certify_negative()
+    report('Not in paper (independent check)',
+           'xi < 0 on theta([1.27e-3, 1.83e-3]), '
+           'of length > 1/3', '7364 pieces; u(a)^3 > 4 u(b)^3',
+           '%d pieces; u from > %d to < %d' % (count, u_lo, u_hi))
+    ci.certify_lower()
+    report('Not in paper (independent check)',
+           'xi_- < -1.30731e-4 at t = 1.522e-3',
+           'certified', 'certified')
+    count = ci.certify_upper()
+    report('Not in paper (independent check)',
+           'xi_- > -1.308e-4 over a whole period',
+           '473717 pieces', '%d pieces' % count)
+
+
 def shape_of_xi():
-    """Prop. 6.5 and App. B: the certificate of certify_shape.py (J' < 0
-    on the first disc and one sign change, with J'' > 0, on the second;
-    so one nondegenerate minimum and maximum of xi per period), with
-    the enclosures of xi_- and xi_+ and the consequences after it."""
+    """Sec. 6.2: independent interval check of Proposition 6.6 by
+    certify_shape.py (J' < 0 on the first disc and one sign change,
+    with J'' > 0, on the second; so one nondegenerate minimum and maximum
+    of xi per period), with the enclosures of xi_- and xi_+ and the
+    consequences after them."""
     import certify_shape as cs
     s1, s2, q, second, xi_min, xi_max = cs.certify()
-    report('Prop. 6.5, App. B', "signs of J' on the two discs; J'' "
+    report('Sec. 6.2', "signs of J' on the two discs; J'' "
            "where J' changes sign", "-; one sign change, J'' > 0",
            "%s; %s then %s (subinterval %s), J'' >= %.3e"
            % (''.join(sorted(set(s1))), ''.join(sorted(set(s2[:q[0]]))),
               ''.join(sorted(set(s2[q[-1] + 1:]))), q,
               second[0]/cs.SCALE))
     lo, hi = cs.as_float(xi_max)
-    report('Prop. 6.5', 'xi_+', '(1.3074909e-4, 1.3074910e-4)',
+    report('Sec. 6.2', 'xi_+', 'about 1.3074909e-4',
            '[%.10e, %.10e]' % (lo, hi))
     lo2, hi2 = cs.as_float(xi_min)
-    report('Prop. 6.5', 'xi_-', '(-1.307320044e-4, -1.307320043e-4)',
+    report('Sec. 6.2', 'xi_-', 'about -1.30732004e-4',
            '[%.10e, %.10e]' % (lo2, hi2))
     report('Sec. 6.2', 'xi_+ - xi_-; amplitude; xi_+ + xi_-',
-           '> 2.6148e-4; 1.307406e-4; about 1.71e-8',
+           '> 2.6146e-4; 1.307406e-4; about 1.71e-8',
            '> %.6e; [%.8e, %.8e]; %.4e'
            % (lo - hi2, (lo - hi2)/2, (hi - lo2)/2, lo**2/(1 + lo)))
+
+
+def elementary_amplitude_checks():
+    """Secs. 6.2 and 8.1: two supplementary numerical estimates."""
+    from xi_quick import estimate
+    from xi_orbit_fourier import coefficients
+    lo, hi, width = estimate()
+    report('Sec. 6.2', 'direct iteration: extrema and angular width (deg)',
+           'xi_- about -1.30732004e-4; xi_+ about 1.3074909e-4; '
+           'width about 0.007491',
+           'xi_- %.10g; xi_+ %.10g; width %.9g' % (lo, hi, width))
+    ih0, ih1 = coefficients()
+    report('Sec. 8.1', 'Fourier-integral first-harmonic estimate '
+           '4|iota_hat(1)|/iota_hat(0)',
+           'about 1.30741e-4', '%.9g' % (4*abs(ih1)/ih0))
 
 
 def xi_samples(npts=400):
@@ -199,13 +244,13 @@ def size_of_xi():
            '|hat xi(1)| (nonzero: least period 1), |hat xi(2)|, mean of xi',
            '6.54e-5, 9.9e-9, 4.3e-9', '%.3e, %.2e, %.2e'
            % (F[1], F[2], F[0]))
-    deg, tau = xi_size.fold()
-    report('Sec. 8.1', 'fold of the complexified branch: arg x, Im theta',
+    deg, gamma = xi_size.fold()
+    report('Sec. 8.1', 'fold of the complexified branch: arg u, Im theta',
            '+-98.55 deg, +-1.24068', '+-%.3f deg, +-%.6f'
-           % (abs(float(deg)), float(tau)))
+           % (abs(float(deg)), float(gamma)))
     import mpmath as mp
-    A = [float(F[n]*n**1.5*mp.exp(2*mp.pi*tau*n)) for n in range(1, 15)]
-    report('Sec. 8.1', '|hat xi(n)| n^{3/2} e^{2 pi tau n}, n = 1..14',
+    A = [float(F[n]*n**1.5*mp.exp(2*mp.pi*gamma*n)) for n in range(1, 15)]
+    report('Sec. 8.1', '|hat xi(n)| n^{3/2} e^{2 pi gamma n}, n = 1..14',
            'about 0.17', '%.3f to %.3f' % (min(A), max(A)))
     amps = [(c, float(xi_size.amplitude(c)))
             for c in ('20', '4', '2', '10/9')]
@@ -213,18 +258,19 @@ def size_of_xi():
            '4e-2, 1.31e-4, 8.6e-10, 5e-76',
            ', '.join('%.2e' % a for _, a in amps))
     D, fac = xi_size.darboux()
-    report('Sec. 8.1', 'fold strength |D| and Darboux factor |D|/(2 sqrt 2 '
+    report('Sec. 8.1', 'fold strength |c_*| and Darboux factor |c_*|/(2 sqrt 2 '
            'pi)', '1.508, 0.1697', '%.4f, %.4f' % (D, fac))
-    rows = [(d, c, float(xi_size.phi(c, d)[1]))
+    rows = [(d, c, float(xi_size.gamma(c, d)[1]))
             for d, c in ((2, '10/9'), (3, '10/9'))]
-    report('Sec. 8.1', 'phi(c) at c = 10/9 for d = 2, 3 (Conj. 8.1; '
+    report('Sec. 8.1', 'gamma_d(c) at c = 10/9 for d = 2, 3 (Conj. 8.1; '
            'xi_size.py --limit extrapolates to c = 1)', '2.906, 1.426',
            ', '.join('%.3f' % p for _, _, p in rows))
 
 
 def flow_lines_cross_branch(nharm=5):
-    """Theorem 7.1: the extreme values of xi, and the rays of slope
-    1 + c of the orange and green flow lines of Figures 1 and 3,
+    """Theorem 7.1 and Corollary 7.2: the extreme values of xi, and the
+    rays of slope 1 + c of the orange and green flow lines of Figures 1
+    and 2,
     c = exp(-+1e-4) - 1, which are mirror images (product of slopes 1):
     each c lies strictly between min xi and max xi and is a regular
     value of xi, with two transversal solutions of xi = c per period.
@@ -253,7 +299,7 @@ def flow_lines_cross_branch(nharm=5):
     for c, name in ((np.expm1(-1e-4), 'orange'), (np.expm1(1e-4), 'green')):
         sgn = np.sign(ph - c)
         idx = np.nonzero(sgn[:-1] != sgn[1:])[0]
-        report('Thm. 7.1', '%s ray, c = %+.4e: min xi < c < max xi, '
+        report('Cor. 7.2', '%s ray, c = %+.4e: min xi < c < max xi, '
                'c a regular value of xi' % (name, c), 'yes',
                '%s; %d solutions per period, |xi\'| >= %.2e there '
                '(max |xi\'| %.2e)'
@@ -267,7 +313,8 @@ def taylor():
              (4, 0): '-256/567', (1, 3): '-2048/2835'}
     got = {k: str(c[sum(k)].get(k, 0)) for k in terms}
     others = [k for d in c for k in c[d] if k not in terms]
-    report('FrI (8)', 'Taylor coefficients of x, y^2, x^2y, x^4, xy^3',
+    report('Code check', 'Taylor coefficients of x, y^2, x^2y, x^4, xy^3 '
+           'of f',
            ', '.join(str(v) for v in terms.values()),
            ', '.join(got.values()) + f'; no other terms: {not others}')
 
@@ -292,10 +339,10 @@ def real_ends():
             for _ in range(40):
                 x, y = P(x, y)
             ends.append((a, x, y))
-    report('FrI Fig. 1, Prop. 4.4', 'real segment of S',
+    report('Sec. 2.3, after Prop. 2.8', 'real segment (w_-, w_+) of S',
            '(-0.9903, 0.8566)', '(%s, %s)' % (mp.nstr(ends[1][0], 10),
                                               mp.nstr(ends[0][0], 10)))
-    report('Prop. 2.11', 'at the real ends the orbit of (w,0) converges to '
+    report('Prop. 2.8', 'at the real ends the orbit of (w,0) converges to '
            'q = (3/4, 3/8) (60 digits)', 'yes',
            '; '.join('P^40(%s, 0) = (%s, %s)' % (mp.nstr(a, 8),
                                                  mp.nstr(x, 8),
@@ -304,7 +351,7 @@ def real_ends():
 
 
 def supremum():
-    """mu = sup f(R^2) = 2 sup{Y : (X, Y) in B, real} is the maximum
+    """sup f(R^2) = 2 sup{Y : (X, Y) in B, real} is the maximum
     of X over the real stable manifold of the saddle q, grown by
     backward iteration at 100 digits."""
     with mp.workdps(100):
@@ -347,7 +394,7 @@ def supremum():
             if abs(x) > 1e6 or abs(x) + abs(y) < mp.mpf('1e-60'):
                 break
         inside = abs(x) + abs(y) < 1e-60
-    report('Sec. 7', 'supremum mu of f on R^2',
+    report('Sec. 7', 'supremum of f on R^2',
            'about 3.444; 3.44401',
            '%s (max of X on the real stable manifold of q, at Y = %s; '
            '(X - 1e-20, Y) in the basin: %s)'
@@ -365,7 +412,7 @@ def zeros(grid):
         k = (abs(V0) > lo) & (abs(V0) <= hi)
         parts.append('%d at %.2f-%.2f' % (k.sum(), abs(V0[k]).min(),
                                           abs(V0[k]).max()))
-    report('Sec. 8.2', 'zeros of u in S, grouped by |v|',
+    report('Sec. 8.2, Fig. 9', 'zeros of u in S, grouped by |v|',
            '1 at 0, 6 at 2.8, 24 at 10.7-11.5, 96 at 42.7-45.9',
            '; '.join(parts) + ' (%d found on the grid, closed under '
            'the symmetries)' % found)
@@ -373,7 +420,7 @@ def zeros(grid):
     pts = ['w = %.4f%+.4fi, (u, v) = (0, %.4f%+.4fi)'
            % (w.real, w.imag, v.real, v.imag)
            for w, v in zip(Z[k], V0[k])]
-    report('Sec. 8.2',
+    report('Not in paper',
            'the green zeros of u near w = 0.138 +- 0.781i',
            'w = 0.138 +- 0.781i, (u, v) = (0, 2.734 -+ 0.503i)',
            '; '.join(pts))
@@ -408,7 +455,7 @@ def edges_and_periods(recompute):
                      abs(xi['upper'][a] - xi['lower'][a]).max()))
     rows = np.array(rows)
     amp = max(abs(xi[s][period(7)]).max() for s in xi)
-    report('Fig. 8, Sec. 8.2', 'amplitude of v/u - 1 on the '
+    report('Fig. 9, Sec. 8.2', 'amplitude of v/u - 1 on the '
            'real edges', '1.31e-4', '%.5e (on 7 <= log_4 u < 8)' % amp)
     report('Not in paper', 'consecutive periods of each edge, and the two '
            'edges, agree by x = 4^7 to within', 'about 2e-9',
@@ -430,18 +477,18 @@ def curves(D, recompute):
     inner = Z[abs(V0) < 4]
     dev = 0.0
     for z0 in inner:
-        for s, path in fnum.branches(z0, double=abs(z0) < 1e-9):
+        for s, path in flows.branches(z0, double=abs(z0) < 1e-9):
             if s < 0:
                 continue
             uv = np.array([fnum.uv_from_w(w) for w in path[1:]])
             u, v = uv[:, 0], uv[:, 1]
             k = abs(u) > 1e3
             dev = max(dev, abs(v[k]/u[k] - 1).max())
-    report('Fig. 8', 'v/u approaches 1 within (u -> +inf, curves from '
+    report('Fig. 9', 'v/u approaches 1 within (u -> +inf, curves from '
            'the zeros with |v| < 4)', 'about 1.3e-4',
            'max |v/u - 1| for |u| > 1e3: %.2e' % dev)
 
-    for s, path in fnum.branches(0j, double=True):
+    for s, path in flows.branches(0j, double=True):
         if s > 0:
             continue
         uv = np.array([fnum.uv_from_w(w) for w in path[1:]])
@@ -451,7 +498,7 @@ def curves(D, recompute):
         q = v[k]/u[k]
         q = np.where(q.imag > 0, q, np.conj(q))/fnum.OMEGA - 1
         ang = np.unwrap(np.angle(q))
-        report('Fig. 8, Sec. 8.2', 'v/u near omega (u -> -inf, '
+        report('Fig. 9, Sec. 8.2', 'v/u near omega (u -> -inf, '
                'from w = 0): radius of the loop about omega, turns per '
                'factor 4', 'about 7.5e-3; once',
                '|v/(omega u) - 1| in [%.5f, %.5f], centre %.1e; %.2f turns '
@@ -474,7 +521,7 @@ def curves(D, recompute):
         mine = np.interp(E[:, 1], np.log(u[k])/np.log(4), v[k]/u[k] - 1)
         ok = (E[:, 1] >= 3) & (E[:, 1] <= 7.9)
         worst = max(worst, abs(mine[ok] - E[ok, 2]).max())
-    report('Fig. 8 (consistency)', 'real sheets in double precision vs '
+    report('Fig. 9 (consistency)', 'real sheets in double precision vs '
            'the 60-digit edges, 4^3 <= u < 4^8', 'agree at plot scale '
            '1e-4', 'max |difference in v/u| = %.1e (linear interpolation '
            'between samples 1.03 apart)' % worst)
@@ -521,7 +568,7 @@ def curves(D, recompute):
                 with mp.workdps(60):
                     a, b = fnum.uv_from_w(mp.mpc(w.real, w.imag))
                 worst = max(worst, abs(v/u - complex(b)/complex(a)))
-    report('Fig. 8 (consistency)', 'complex sheets in double '
+    report('Fig. 9 (consistency)', 'complex sheets in double '
            'precision vs 60 digits', 'agree at plot scale',
            'max |difference in v/u| = %.1e' % worst)
 
@@ -550,14 +597,17 @@ def curves(D, recompute):
            'max |v/u - 1| for log_4 u > 6: %.3e' % np.nanmax(rows))
 
 
-def psi_formula(D):
-    """Not in paper: psi(t) = omega xi(t + i pi/(3 log 4))."""
+def complex_profile(D):
+    """Not in paper: along the sheets with u -> -inf, v/u - omega is
+    about omega xi(t + i pi/(3 log 4)), t = log_4|u|; so 1 + xi^C of
+    Conjecture 8.2(b) traces a near circle about omega."""
     up = D[D[:, 0] == 1]
     k = (up[:, 1] >= 7 - 1e-9) & (up[:, 1] < 8 - 1e-9)
     L, xi = up[k, 1], up[k, 2]
     c = {j: np.mean(xi*np.exp(-2j*np.pi*j*L)) for j in range(-3, 4)}
     report('Not in paper', 'Fourier coefficients of xi (upper edge, period '
-           '7): |c_1|, |c_2|, |c_3|', '6.54e-5, about 1e-8, about 2e-12',
+           '7): |xi_hat(1)|, |xi_hat(2)|, |xi_hat(3)|',
+           '6.54e-5, about 1e-8, about 2e-12',
            '%.3e, %.2e, %.2e' % tuple(abs(c[j]) for j in (1, 2, 3)))
 
     def series(t, K):
@@ -570,11 +620,11 @@ def psi_formula(D):
            'xi(t))) = 1/(1 + xi(t)) - 1', 'exact',
            'max residual %.1e (|k| <= 3)' % abs(lhs - (1/(1 + f) - 1)).max())
     s = np.pi/(3*np.log(4))
-    report('Not in paper', 'radius of the circle traced by psi: '
-           '|c_1| exp(2 pi^2/(3 log 4))', 'about 7.5e-3',
+    report('Not in paper', 'radius of the circle traced by 1 + xi^C: '
+           '|xi_hat(1)| exp(2 pi^2/(3 log 4))', 'about 7.5e-3',
            '%.4e (factor %.1f)' % (abs(c[1])*np.exp(2*np.pi*s),
                                    np.exp(2*np.pi*s)))
-    for sgn, path in fnum.branches(0j, double=True):
+    for sgn, path in flows.branches(0j, double=True):
         if sgn > 0:
             continue
         uv = np.array([fnum.uv_from_w(w) for w in path[1:]])
@@ -587,7 +637,7 @@ def psi_formula(D):
                for e in (1, -1)]
         report('Not in paper', 'v/u - omega along the curve from w = 0 with '
                'u -> -inf vs omega xi(t + i pi/(3 log 4)), t = log_4|u| '
-               'in [5, 7]', 'within 4e-6 (|psi| about 7.7e-3)',
+               'in [5, 7]', 'within 4e-6 (|v/u - omega| about 7.7e-3)',
                'max error %.1e; |v/u - omega| in [%.2e, %.2e]; with the '
                'opposite shift %.1e' % (err[0], abs(r).min(),
                                         abs(r).max(), err[1]))
@@ -603,7 +653,7 @@ def accuracy_and_identities():
         exact = complex(fnum.f_mp(a, b, n=200, dps=200))
         approx = complex(fnum.f(np.array([a]), np.array([b]))[0])
         err = max(err, abs(approx - exact)/max(1, abs(exact)))
-    report('FrI Sec. 4.2', 'double-precision H, |z| <= 10', 'about twelve '
+    report('Code check', 'double-precision H, |z| <= 10', 'about twelve '
            'digits', 'max relative error %.1e at %d points' % (err, len(z)))
 
     with mp.workdps(200):
@@ -617,8 +667,8 @@ def accuracy_and_identities():
         d = lambda F, i: (lambda a, b: mp.diff(lambda t: F(t, b), a)
                           if i == 0 else mp.diff(lambda t: F(a, t), b))
         J = d(f, 0)(x, y)*d(g, 1)(x, y) - d(f, 1)(x, y)*d(g, 0)(x, y)
-    report('FrI Sec. 4.2', 'spot checks at (2, -1.4): f, (2), (20), det DH',
-           'equal; equal; 1', 'f = %s; (2): %s; (20): %s; det DH = %s'
+    report('Code check', 'spot checks at (2, -1.4): f, (3), (8), det DH',
+           'equal; equal; 1', 'f = %s; (3): %s; (8): %s; det DH = %s'
            % (mp.nstr(lhs, 15), mp.nstr(eq, 15), mp.nstr(s, 15),
               mp.nstr(J, 15)))
 
@@ -724,7 +774,7 @@ def real_basin(D):
 
 
 # ------------------------------------------------------------------
-# Section 7 (Figure 6): the arms of the real basin.
+# Section 7 (Figure 7): the arms of the real basin.
 # ------------------------------------------------------------------
 def _runs(mask):
     m = np.r_[False, mask, False]
@@ -948,9 +998,11 @@ def main():
     D = edges_and_periods(args.recompute)
     edge_slopes(D)
     curves(D, args.recompute)
-    psi_formula(D)
+    complex_profile(D)
     graph_of_branch()
+    bounds_on_xi()
     shape_of_xi()
+    elementary_amplitude_checks()
     size_of_xi()
     flow_lines_cross_branch()
     accuracy_and_identities()

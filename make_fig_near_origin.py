@@ -1,15 +1,16 @@
 """Figure: the branches and the orange and green flow lines near the
 sink 0, for Q (solid) and the toy map R (dashed), in the coordinates
-(x, y - x) (Corollary 7.4).
+(x, y - x) (Corollary 6.4).  The whole window lies in both real
+basins, so it is shaded grey.
 
 The branch U of Q is sampled from the unstable parametrization
 phi(t) = (x(t), x(t/lambda_u)/2) of q, with P(phi(t)) = phi(lambda_u t)
-(certify_shape.py, Appendix B), over a fundamental interval of t and
+(certify_shape.py; Appendix B), over a fundamental interval of t and
 pushed toward 0 by P.  The flow lines of Q are H(s, (1 + delta) s),
 with H from fnum; those of R, and U_R = H_R(diagonal), come from
 model.py.  The circles are the crossings of U with the two flow lines
 of Q, found as sign changes along U; there are two in each factor 4
-of x for each flow line (Theorem 7.1).  About 10 s.
+of x for each flow line (Corollary 7.2).  About 10 s.
 
     python make_fig_near_origin.py [--out FILE.pdf]
 """
@@ -76,6 +77,7 @@ def crossings(bx, by, lx, ly):
 def draw(out=None):
     UX, UY = branch_of_Q()
     fig, ax = plt.subplots(figsize=(3.2, 2.45))
+    ax.set_facecolor(F5.GREY_FILL)      # the window lies in the basins
     ax.axhline(0, color='.7', lw=.6, ls=':', zorder=0)
     for slope, col in zip(F5.SLOPES, (ORANGE, GREEN)):
         rx, ry = image_of_ray(model.H_R, slope)
