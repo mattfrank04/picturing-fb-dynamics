@@ -4,32 +4,32 @@ message: >-
   this software.
 title: >-
   picturing-fb-dynamics: code for "Log-Periodic Oscillations toward the
-  Edge of Fatou-Bieberbach Domains"
+  Edge of an Attracting Basin"
 type: software
 authors:
   - family-names: Frank
     given-names: Matthew
     email: mfrank@uchicago.edu
     orcid: "https://orcid.org/0000-0003-1720-0597"
-version: 1.1.0
-date-released: 2026-11-29
+version: 1.4.0
+date-released: 2026-12-06
 license: MIT
 repository-code: "https://github.com/mattfrank04/picturing-fb-dynamics"
-doi: 10.5281/zenodo.24664596
 keywords:
   - Fatou-Bieberbach domain
   - Henon map
   - linearized coordinates
   - exponentially small oscillation
   - flow embedding
-  - interval arithmetic
+  - integer arithmetic
 preferred-citation:
   type: article
   title: >-
-    Log-Periodic Oscillations toward the Edge of Fatou-Bieberbach
-    Domains
+    Log-Periodic Oscillations toward the Edge of an Attracting Basin
   authors:
     - family-names: Frank
       given-names: Matthew
       email: mfrank@uchicago.edu
       orcid: "https://orcid.org/0000-0003-1720-0597"
+  year: 2026
+  doi: 10.5281/zenodo.24908078

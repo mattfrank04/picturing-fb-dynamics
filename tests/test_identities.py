@@ -7,6 +7,7 @@ import numpy as np
 import mpmath as mp
 import pytest
 import fnum
+import flows
 
 OMEGA = fnum.OMEGA
 rng = np.random.default_rng(0)
@@ -217,10 +218,10 @@ def test_vertical_slice(w):
 
 # ---------------------------------------------------- flow lines of P^2
 def test_flow_line_is_level_set_of_arg_K():
-    """fnum.flow_line(phi) lies on H(R_phi): arg K = phi there,
+    """flows.flow_line(phi) lies on H(R_phi): arg K = phi there,
     including the periods obtained from the seed by P^2 and P^{-2}."""
     th = np.deg2rad(20)
-    L, X, Y = fnum.flow_line(th, n=40, kmin=-2, kmax=1, dps=60)
+    L, X, Y = flows.flow_line(th, n=40, kmin=-2, kmax=1, dps=60)
     ok = np.isfinite(X) & (np.hypot(X, Y) < 20)
     kx, ky = fnum.K(X[ok], Y[ok])
     assert np.max(abs(np.angle((kx + 1j*ky)*np.exp(-1j*th)))) < 1e-9
@@ -251,8 +252,8 @@ def test_sup_X_is_twice_sup_Y():
 
 
 def test_minus_085_in_S():
-    """Prop. 2.11: the orbit of (-0.85, 0) has x_1, x_2 in [0, 3/4), so
-    w_- < -0.85 by Lemma 2.6 with m = 2 (exact rational arithmetic)."""
+    """Prop. 2.8: the orbit of (-0.85, 0) has x_1, x_2 in [0, 3/4), so
+    w_- < -0.85 by Lemma 2.4 with m = 2 (exact rational arithmetic)."""
     from fractions import Fraction as Fr
     w = Fr(-85, 100)
     x1, x2 = w**2, w**4 + w/4

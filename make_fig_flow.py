@@ -14,7 +14,7 @@ the real segment of S on the x-axis (red: w > 0, blue: w < 0),
 and a band of arbitrary width along the boundary, on which the orange
 and green flow lines accumulate.
 
-The flow lines are computed by fnum.flow_line (one period by the shear
+The flow lines are computed by flows.flow_line (one period by the shear
 product, the others by P^{-2} and P^2) and cached in
 cache/flow_lines.npy as rows (line, phi, log4 r, X, Y); about 2
 minutes to recompute.  About 30 s from the cache.
@@ -31,6 +31,7 @@ from matplotlib.patches import Patch, Rectangle
 from matplotlib.legend_handler import HandlerTuple
 from scipy.ndimage import distance_transform_edt
 import fnum
+import flows
 import common
 
 matplotlib.rcParams.update(common.LIGHT_BOLD)
@@ -43,6 +44,10 @@ PURPLE, ORANGE, GREEN = '#5b2c83', '#e69f00', '#009e73'
 RED, BLUE = '#c0392b', '#2c5fa8'     # w > 0, w < 0, as in FrI, Fig. 1
 W_ENDS = (float(common.W_LO), float(common.W_HI))
 BAND, MARK = '#dcebb0', '0.1'
+# the tints shared by the figures: grey, the real basin, in basin
+# coordinates only; pink, the range of 1 + xi; chartreuse (BAND), where
+# flow lines accumulate on the edge
+GREY_FILL, PINK = '0.94', '#efe6f5'
 GREY_DEG = (0, 90, 135, 180, 225, 270, 315, 44, 46)
 SLOPES = (np.exp(-1e-4), np.exp(1e-4))   # mirror images: product 1
 
@@ -57,7 +62,7 @@ def flow_line_data(recompute=False):
             [(np.arctan(s), 20000, 7) for s in SLOPES]
     rows = []
     for i, (th, n, kmax) in enumerate(specs):
-        L, X, Y = fnum.flow_line(th, n=n, kmax=kmax)
+        L, X, Y = flows.flow_line(th, n=n, kmax=kmax)
         rows.append(np.column_stack([np.full(L.size, i), np.full(L.size, th),
                                      L, X, Y]))
     D = np.vstack(rows)

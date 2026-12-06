@@ -1,4 +1,4 @@
-"""Tests for certify_shape.py (Proposition 6.5, Appendix B)."""
+"""Tests for certify_shape.py (the numerical shape of xi, Sec. 6.2)."""
 import numpy as np
 import certify_shape as cs
 import fnum

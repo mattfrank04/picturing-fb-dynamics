@@ -18,6 +18,7 @@ import mpmath as mp
 import matplotlib
 matplotlib.use('Agg')
 import fnum
+import flows
 
 ROOT = Path(__file__).resolve().parent
 CACHE = ROOT/'cache'
@@ -29,7 +30,7 @@ W_HI = '0.85656537346597551055'
 GRID_L, GRID_N = 1.08, 1600           # grid for S in Figures 2-4
 
 # Lighter bold for the bold letters (Omega, W, S) in the legends of
-# Figures 5 and 6: Inter SemiBold rather than DejaVu Sans Bold, with the
+# the figures: Inter SemiBold rather than DejaVu Sans Bold, with the
 # other math glyphs unchanged.  Falls back to DejaVu Sans if Inter is
 # not installed.
 LIGHT_BOLD = {'mathtext.fontset': 'custom',
@@ -138,7 +139,7 @@ def sheet_data(sign, Z=None, V=None, recompute=False):
         lev = level(z0, v0)
         if sign < 0 and lev == 3:
             continue
-        for s, p in fnum.branches(z0, double=(lev == 0),
+        for s, p in flows.branches(z0, double=(lev == 0),
                                   eps=(1e-3, 1e-3, 2e-4, 5e-5)[lev],
                                   factor=1.03):
             if s == sign:

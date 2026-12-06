@@ -11,10 +11,10 @@ toward 0 by P and pulled back by M^{-1}(x, y) = (2y, 2x); as
 K(p) = p + O(|p|^2), this gives K exactly up to the stopping radius.
 t -> t + 2 is one period of theta = log_4 u, so the trapezoidal rule
 in t is spectrally accurate.  The same parametrization, continued to
-complex t, locates the folds dx/dt = 0 of the complexified branch.
+complex t, locates the folds du/dt = 0 of the complexified branch.
 
     python xi_size.py           # about 20 seconds
-    python xi_size.py --limit   # also phi(c) as c -> 1+ (several minutes)
+    python xi_size.py --limit   # also gamma_d(c) as c -> 1+ (several minutes)
 """
 import sys
 import mpmath as mp
@@ -97,7 +97,7 @@ def fourier_complex(N=64, nmax=6, dps=90):
 
 def fold(t0=mp.mpc(1.33, 2.8), dps=50):
     """The fold dx/dt = 0 of the complexified branch nearest the real
-    axis: returns (arg x in degrees, |Im theta|)."""
+    axis: returns (arg u in degrees, |Im theta|)."""
     _setup(dps)
     kw = dict(s0=mp.mpf('1e-18'), stop=mp.mpf('1e-40'))
     lx = lambda t: mp.log(k_point(t, **kw)[0])
@@ -125,7 +125,8 @@ def amplitude(c, d=2, N=48, dps=130):
 def darboux(dps=60):
     """Strength of the square-root singularity at the fold:
     xi = xi_* + D (theta - theta_*)^{1/2} + ...; returns |D| and the
-    Darboux factor |D|/(2 sqrt 2 pi) for |hat xi(n)| n^{3/2} e^{2 pi tau n}."""
+    Darboux factor |D|/(2 sqrt 2 pi) for
+    |hat xi(n)| n^{3/2} e^{2 pi gamma n}."""
     _setup(dps)
     kw = dict(s0=mp.mpf('1e-22'), stop=mp.mpf('1e-48'))
 
@@ -149,8 +150,8 @@ def darboux(dps=60):
     return D, D/(2*mp.sqrt(2)*mp.pi)
 
 
-def phi(c, d, N=16):
-    """phi(c) = -log(amp) log(c)/(2 pi) for xi_{c,d}, at a precision
+def gamma(c, d, N=16):
+    """gamma_d(c) = -log(amp) log(c)/(2 pi) for xi_{c,d}, at a precision
     chosen from the conjectured size exp(-2 pi^2/((d - 1) log c))."""
     L = mp.log(mpf_c(c))
     dps = int(2*2*mp.pi**2/(d - 1)/L/mp.log(10)) + 60
@@ -161,10 +162,14 @@ def phi(c, d, N=16):
     return a, -mp.log(a)*L/(2*mp.pi)
 
 
+# Compatibility with earlier versions of the repository.
+phi = gamma
+
+
 def limit_fit(d, cs):
-    """Fit phi(c) = phi_0 + L (a + b log L), L = log c, through three
-    values of c; returns phi_0, conjecturally pi/(d - 1)."""
-    rows = [(mp.log(mpf_c(c)), phi(c, d)[1]) for c in cs]
+    """Fit gamma_d(c) = gamma_0 + L (a + b log L), L = log c, through three
+    values of c; returns gamma_0, conjecturally pi/(d - 1)."""
+    rows = [(mp.log(mpf_c(c)), gamma(c, d)[1]) for c in cs]
     A = mp.matrix([[1, L, L*mp.log(L)] for L, _ in rows])
     return mp.lu_solve(A, mp.matrix([p for _, p in rows]))[0]
 
@@ -174,18 +179,18 @@ def main():
     print('|hat xi(n)|, n = 0..14:')
     for n in range(15):
         print('  %2d  %s' % (n, mp.nstr(F[n], 6)))
-    deg, tau = fold()
-    print('fold of the complexified branch: arg x = +-%s deg, '
-          '|Im theta| = %s' % (mp.nstr(abs(deg), 6), mp.nstr(tau, 7)))
-    print('n^{3/2} e^{2 pi tau n} |hat xi(n)|, n = 1..14 (about 0.17):')
-    print('  ' + ' '.join(mp.nstr(F[n]*n**1.5*mp.exp(2*mp.pi*tau*n), 3)
+    deg, gamma_fold = fold()
+    print('fold of the complexified branch: arg u = +-%s deg, '
+          '|Im theta| = %s' % (mp.nstr(abs(deg), 6), mp.nstr(gamma_fold, 7)))
+    print('n^{3/2} e^{2 pi gamma n} |hat xi(n)|, n = 1..14 (about 0.17):')
+    print('  ' + ' '.join(mp.nstr(F[n]*n**1.5*mp.exp(2*mp.pi*gamma_fold*n), 3)
                           for n in range(1, 15)))
     print('amplitude of xi_{c,2}:')
     for c in ('20', '20/3', '4', '20/7', '2', '20/13', '4/3', '20/17',
               '10/9'):
         a = amplitude(c)
         ph = -mp.log(a)*mp.log(mpf_c(c))/(2*mp.pi)
-        print('  c = %-5s %s   phi = %s' % (c, mp.nstr(a, 5),
+        print('  c = %-5s %s   gamma_2 = %s' % (c, mp.nstr(a, 5),
                                            mp.nstr(ph, 4)))
     D, fac = darboux()
     print('fold strength |D| = %s, Darboux factor %s (about 0.169)'
@@ -193,7 +198,7 @@ def main():
     if '--limit' in sys.argv:
         for d, cs in ((2, ('10/9', '20/19', '100/97')),
                       (3, ('4/3', '10/9', '20/19'))):
-            print('d = %d: phi_0 = %s (pi/(d - 1) = %s)'
+            print('d = %d: gamma_0 = %s (pi/(d - 1) = %s)'
                   % (d, mp.nstr(limit_fit(d, cs), 5),
                      mp.nstr(mp.pi/(d - 1), 5)))
 

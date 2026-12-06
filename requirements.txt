@@ -5,6 +5,8 @@ numpy==2.5.3
 scipy==1.18.1
 matplotlib==3.11.2
 mpmath==1.4.1
-sympy==1.14.0
+# sympy==1.14.0 is also needed (model.py, claims.py, tests).  It
+# declares mpmath<1.4, so install it separately with
+#   pip install --no-deps sympy==1.14.0
 # for the tests
 pytest==9.1.1

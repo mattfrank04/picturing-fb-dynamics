@@ -77,8 +77,10 @@ def main(out=None, show_PR=True):
     orb = F5.orbit()
 
     def panel_Q(ax, lim):
+        ax.contourf(xs, ys, inside.astype(float), levels=[.5, 1.5],
+                    colors=[F5.GREY_FILL], zorder=0)
         ax.contourf(xs, ys, (inside & (dist < 0.03)).astype(float),
-                    levels=[.5, 1.5], colors=[BAND], zorder=0)
+                    levels=[.5, 1.5], colors=[BAND], zorder=0.5)
         ax.contour(xs, ys, inside.astype(float), levels=[.5], colors='k',
                    linewidths=.8)
         for i in np.unique(D[:, 0]):
@@ -125,6 +127,9 @@ def main(out=None, show_PR=True):
     Ux, Uy = R.Psi(ab, 0*ab)
 
     def panel_R(ax, lim):
+        # the real basin of R is Psi_R(a < 1) = {y < chi(x)}, as beta > 0
+        ax.fill_between(xb, R.chi(xb), -1e3, color=F5.GREY_FILL, lw=0,
+                        zorder=0)
         ax.plot(xb, R.chi(xb), 'k', lw=.8)
         for th, xy in rays:
             if abs(th - np.pi/4) < 1e-3:
@@ -162,16 +167,16 @@ def main(out=None, show_PR=True):
            Line2D([], [], color=BLUE, lw=1.1, marker='o', ms=3, mfc='w',
                   mec=BLUE, mew=.8))
     items = [
-        (Line2D([], [], color='k', lw=.8),
-         'boundary of $\\boldsymbol{\\Omega}_T$, $T=Q,R$'),
+        (Patch(fc=F5.GREY_FILL, ec='k', lw=.8),
+         'the real basin $\\boldsymbol{\\Omega}_T$, $T=Q,R$'),
         (Line2D([], [], color=PURPLE, lw=.8, marker='o', ms=3.2),
          'unstable branch $\\mathbf{U}_T$ of $q$ approaching $(0,0)$'),
         (Line2D([], [], color='0.62', lw=.6),
-         '$H_T$(selected rays $\\geq1^\\circ$ from the diagonal)'),
+         '$K_T^{-1}$(selected rays $\\geq1^\\circ$ from the diagonal)'),
         (Line2D([], [], color=ORANGE, lw=.9),
-         '$H_T$(ray of slope $e^{-10^{-4}}$)'),
+         '$K_T^{-1}$(ray of slope $e^{-10^{-4}}$)'),
         (Line2D([], [], color=GREEN, lw=.9),
-         '$H_T$(ray of slope $e^{10^{-4}}$)'),
+         '$K_T^{-1}$(ray of slope $e^{10^{-4}}$)'),
         (seg, r'$Q$ row: the segment $P(\mathbf{J})$, from $w>0$ and $w<0$'),
         (Line2D([], [], ls='none', marker='s', ms=2.3, mfc=MARK, mec=MARK,
                 mew=0),
