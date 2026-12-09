@@ -27,7 +27,7 @@ FIG_SUFFIX = ''               # suffix of the figure files in the paper
 
 W_LO = '-0.99032708742948748318'      # ends of S on the real axis
 W_HI = '0.85656537346597551055'
-GRID_L, GRID_N = 1.08, 1600           # grid for S in Figures 2-4
+GRID_L, GRID_N = 1.08, 1600           # grid for S (claims.py, sheets)
 
 # Lighter bold for the bold letters (Omega, W, S) in the legends of
 # the figures: Inter SemiBold rather than DejaVu Sans Bold, with the

@@ -142,7 +142,7 @@ def main(out=None, recompute=False):
     a.add_patch(Rectangle((ZOOM[0], ZOOM[2]), ZOOM[1] - ZOOM[0],
                           ZOOM[3] - ZOOM[2], fill=False, ec='0.3', lw=.7,
                           ls=':', zorder=8))
-    a.set_title('Flows from the attractor at $(0,0)$', fontsize=9.5)
+    a.set_title('Flows from the sink at $(0,0)$', fontsize=9.5)
     b.set_title('Flows near the saddle point '
                 '$q=(\\frac{3}{4},\\frac{3}{8})$', fontsize=9.5)
     h = [Line2D([], [], color='k', lw=.8,

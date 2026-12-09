@@ -154,11 +154,11 @@ def main(out=None, show_PR=True):
     panel_R(d, F5.ZOOM)
     zoom_box(a)
     zoom_box(c)
-    a.set_title('$Q$: flows from the attractor at $(0,0)$', fontsize=9.5)
+    a.set_title('$Q$: flows from the sink at $(0,0)$', fontsize=9.5)
     b.set_title('$Q$: flows near the saddle point '
                 '$q=(\\frac{3}{4},\\frac{3}{8})$', fontsize=9.5,
                 loc='right')
-    c.set_title('$R$: flows from the attractor at $(0,0)$', fontsize=9.5)
+    c.set_title('$R$: flows from the sink at $(0,0)$', fontsize=9.5)
     d.set_title('$R$: flows near the saddle point $q$', fontsize=9.5,
                 loc='right')
 

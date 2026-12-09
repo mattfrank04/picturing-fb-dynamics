@@ -1,4 +1,4 @@
-"""The size of xi (Sections 6.1 and 8.1): its Fourier coefficients, the
+"""The size of xi (Sections 6.3 and 9.1): its Fourier coefficients, the
 fold of the complexified branch that limits them, and the amplitude of
 the analogue xi_{c,2} for the maps P_{c,2}(x, y) = (x^2 + 2y/c, x/2),
 c > 1, of FrI, Section 3.6 (P is the case c = 4).  Values of c are
