@@ -102,6 +102,58 @@ def edge_slopes(D):
            'approaching 43.63', 'upper %.1f, lower %.1f' % tuple(out))
 
 
+def zero_curve_rate(D):
+    """Thm. 7.7 and Fig. 5(b): log_10 |v/u - 1 - xi(log_4 u)| on the two
+    ends of the real zero curve lies near lines of slope
+    -(2 + kappa) log_10 4, the red (upper) end about 1.16 below the
+    blue (lower) one."""
+    import xi_size
+    c = xi_size.fourier_complex()
+
+    def xi(t):
+        return c[0].real + sum(2*np.real(c[n]*np.exp(2j*np.pi*n*t))
+                               for n in range(1, len(c)))
+    alpha = (3 + np.sqrt(13))/2
+    kappa = np.log2(alpha) - 1
+    fits, logs = [], {}
+    for side in (1, -1):
+        E = D[D[:, 0] == side]
+        k = (E[:, 1] >= 4 - 1e-9) & (E[:, 1] <= 7 + 1e-9)
+        L, y = E[k, 1], np.log10(abs(E[k, 2] - xi(E[k, 1])))
+        fits.append(np.polyfit(L, y, 1)[0])
+        logs[side] = y
+    report('Thm. 7.7, Fig. 5(b)', 'slope of log_10 |v/u - 1 - xi| on the '
+           'two ends (fit on 4 <= log_4 u <= 7)',
+           '-(2 + kappa) log_10 4 = %.4f, about -1.64'
+           % (-(2 + kappa)*np.log10(4)),
+           'upper %.4f, lower %.4f' % tuple(fits))
+    off = logs[-1] - logs[1]
+    report('Fig. 5(b)', 'the red (upper) line lies below the blue (lower) '
+           'one by', 'about 1.16',
+           '%.4f to %.4f on 4 <= log_4 u <= 7' % (off.min(), off.max()))
+
+
+def saddle_nonresonance():
+    """Sec. 2.2: kappa, and the nonresonance of the eigenvalues
+    lambda_u^2 = alpha^2/4, lambda_s^2 = 1/(4 alpha^2) of DQ(q)."""
+    import sympy as sp
+    x = sp.symbols('x')
+    a = (3 + sp.sqrt(13))/2
+    poly = sp.minimal_polynomial(a, x)
+    norm = sp.simplify(a*(3 - sp.sqrt(13))/2)
+    report('Sec. 2.2', 'alpha is a unit of Z[alpha]: minimal polynomial, '
+           'norm', 'x^2 - 3x - 1; -1', '%s; %s' % (poly, norm))
+    lu2, ls2 = a**2/4, 1/(4*a**2)
+    bad = [(j, k) for j in range(12) for k in range(12) if j + k >= 2
+           for target in (lu2, ls2)
+           if sp.simplify(lu2**j*ls2**k - target) == 0]
+    report('Sec. 2.2', 'lambda_u^{2j} lambda_s^{2k} is neither eigenvalue '
+           'for j + k >= 2 (checked exactly for j, k < 12)', 'none',
+           'resonances: %s' % (bad or 'none'))
+    report('Sec. 2.2', 'kappa = log_2 lambda_u = log_2 alpha - 1',
+           '0.72368', '%.5f' % float(sp.log(a, 2) - 1))
+
+
 def orbit_of_085():
     """Prop. 2.8: the orbit of (0.85, 0) enters [0, 3/4)^2."""
     w = Fraction(85, 100)
@@ -171,42 +223,42 @@ def bounds_on_xi():
 
 
 def shape_of_xi():
-    """Sec. 6.2: independent interval check of Proposition 6.6 by
+    """Sec. 6.3: independent interval check of Proposition 6.6 by
     certify_shape.py (J' < 0 on the first disc and one sign change,
     with J'' > 0, on the second; so one nondegenerate minimum and maximum
     of xi per period), with the enclosures of xi_- and xi_+ and the
     consequences after them."""
     import certify_shape as cs
     s1, s2, q, second, xi_min, xi_max = cs.certify()
-    report('Sec. 6.2', "signs of J' on the two discs; J'' "
+    report('Sec. 6.3', "signs of J' on the two discs; J'' "
            "where J' changes sign", "-; one sign change, J'' > 0",
            "%s; %s then %s (subinterval %s), J'' >= %.3e"
            % (''.join(sorted(set(s1))), ''.join(sorted(set(s2[:q[0]]))),
               ''.join(sorted(set(s2[q[-1] + 1:]))), q,
               second[0]/cs.SCALE))
     lo, hi = cs.as_float(xi_max)
-    report('Sec. 6.2', 'xi_+', 'about 1.3074909e-4',
+    report('Sec. 6.3', 'xi_+', 'about 1.3074909e-4',
            '[%.10e, %.10e]' % (lo, hi))
     lo2, hi2 = cs.as_float(xi_min)
-    report('Sec. 6.2', 'xi_-', 'about -1.30732004e-4',
+    report('Sec. 6.3', 'xi_-', 'about -1.30732004e-4',
            '[%.10e, %.10e]' % (lo2, hi2))
-    report('Sec. 6.2', 'xi_+ - xi_-; amplitude; xi_+ + xi_-',
+    report('Sec. 6.3', 'xi_+ - xi_-; amplitude; xi_+ + xi_-',
            '> 2.6146e-4; 1.307406e-4; about 1.71e-8',
            '> %.6e; [%.8e, %.8e]; %.4e'
            % (lo - hi2, (lo - hi2)/2, (hi - lo2)/2, lo**2/(1 + lo)))
 
 
 def elementary_amplitude_checks():
-    """Secs. 6.2 and 8.1: two supplementary numerical estimates."""
+    """Secs. 6.3 and 9.1: two supplementary numerical estimates."""
     from xi_quick import estimate
     from xi_orbit_fourier import coefficients
     lo, hi, width = estimate()
-    report('Sec. 6.2', 'direct iteration: extrema and angular width (deg)',
+    report('Sec. 6.3', 'direct iteration: extrema and angular width (deg)',
            'xi_- about -1.30732004e-4; xi_+ about 1.3074909e-4; '
            'width about 0.007491',
            'xi_- %.10g; xi_+ %.10g; width %.9g' % (lo, hi, width))
     ih0, ih1 = coefficients()
-    report('Sec. 8.1', 'Fourier-integral first-harmonic estimate '
+    report('Sec. 9.1', 'Fourier-integral first-harmonic estimate '
            '4|iota_hat(1)|/iota_hat(0)',
            'about 1.30741e-4', '%.9g' % (4*abs(ih1)/ih0))
 
@@ -236,41 +288,41 @@ def xi_samples(npts=400):
 
 
 def size_of_xi():
-    """Secs. 6.1 and 8.1: Fourier coefficients of xi, the fold of the
+    """Secs. 6.3 and 9.1: Fourier coefficients of xi, the fold of the
     complexified branch, and the amplitude of xi_{c,2} (xi_size.py)."""
     import xi_size
     F = xi_size.fourier()
-    report('Sec. 6.1',
+    report('Sec. 6.3',
            '|hat xi(1)| (nonzero: least period 1), |hat xi(2)|, mean of xi',
            '6.54e-5, 9.9e-9, 4.3e-9', '%.3e, %.2e, %.2e'
            % (F[1], F[2], F[0]))
     deg, gamma = xi_size.fold()
-    report('Sec. 8.1', 'fold of the complexified branch: arg u, Im theta',
+    report('Sec. 9.1', 'fold of the complexified branch: arg u, Im theta',
            '+-98.55 deg, +-1.24068', '+-%.3f deg, +-%.6f'
            % (abs(float(deg)), float(gamma)))
     import mpmath as mp
     A = [float(F[n]*n**1.5*mp.exp(2*mp.pi*gamma*n)) for n in range(1, 15)]
-    report('Sec. 8.1', '|hat xi(n)| n^{3/2} e^{2 pi gamma n}, n = 1..14',
+    report('Sec. 9.1', '|hat xi(n)| n^{3/2} e^{2 pi gamma n}, n = 1..14',
            'about 0.17', '%.3f to %.3f' % (min(A), max(A)))
     amps = [(c, float(xi_size.amplitude(c)))
             for c in ('20', '4', '2', '10/9')]
-    report('Sec. 8.1', 'amplitude of xi_{c,2} at c = 20, 4, 2, 10/9',
+    report('Sec. 9.1', 'amplitude of xi_{c,2} at c = 20, 4, 2, 10/9',
            '4e-2, 1.31e-4, 8.6e-10, 5e-76',
            ', '.join('%.2e' % a for _, a in amps))
     D, fac = xi_size.darboux()
-    report('Sec. 8.1', 'fold strength |c_*| and Darboux factor |c_*|/(2 sqrt 2 '
+    report('Sec. 9.1', 'fold strength |c_*| and Darboux factor |c_*|/(2 sqrt 2 '
            'pi)', '1.508, 0.1697', '%.4f, %.4f' % (D, fac))
     rows = [(d, c, float(xi_size.gamma(c, d)[1]))
             for d, c in ((2, '10/9'), (3, '10/9'))]
-    report('Sec. 8.1', 'gamma_d(c) at c = 10/9 for d = 2, 3 (Conj. 8.1; '
+    report('Sec. 9.1', 'gamma_d(c) at c = 10/9 for d = 2, 3 (Conj. 9.1; '
            'xi_size.py --limit extrapolates to c = 1)', '2.906, 1.426',
            ', '.join('%.3f' % p for _, _, p in rows))
 
 
 def flow_lines_cross_branch(nharm=5):
     """Theorem 7.1 and Corollary 7.2: the extreme values of xi, and the
-    rays of slope 1 + c of the orange and green flow lines of Figures 1
-    and 2,
+    rays of slope 1 + c of the orange and green flow lines of Figures 1,
+    2 and 4,
     c = exp(-+1e-4) - 1, which are mirror images (product of slopes 1):
     each c lies strictly between min xi and max xi and is a regular
     value of xi, with two transversal solutions of xi = c per period.
@@ -394,7 +446,7 @@ def supremum():
             if abs(x) > 1e6 or abs(x) + abs(y) < mp.mpf('1e-60'):
                 break
         inside = abs(x) + abs(y) < 1e-60
-    report('Sec. 7', 'supremum of f on R^2',
+    report('Sec. 7.3', 'supremum of f on R^2',
            'about 3.444; 3.44401',
            '%s (max of X on the real stable manifold of q, at Y = %s; '
            '(X - 1e-20, Y) in the basin: %s)'
@@ -412,7 +464,7 @@ def zeros(grid):
         k = (abs(V0) > lo) & (abs(V0) <= hi)
         parts.append('%d at %.2f-%.2f' % (k.sum(), abs(V0[k]).min(),
                                           abs(V0[k]).max()))
-    report('Sec. 8.2, Fig. 9', 'zeros of u in S, grouped by |v|',
+    report('Sec. 9.2, Fig. 8', 'zeros of u in S, grouped by |v|',
            '1 at 0, 6 at 2.8, 24 at 10.7-11.5, 96 at 42.7-45.9',
            '; '.join(parts) + ' (%d found on the grid, closed under '
            'the symmetries)' % found)
@@ -455,7 +507,7 @@ def edges_and_periods(recompute):
                      abs(xi['upper'][a] - xi['lower'][a]).max()))
     rows = np.array(rows)
     amp = max(abs(xi[s][period(7)]).max() for s in xi)
-    report('Fig. 9, Sec. 8.2', 'amplitude of v/u - 1 on the '
+    report('Fig. 8, Sec. 9.2', 'amplitude of v/u - 1 on the '
            'real edges', '1.31e-4', '%.5e (on 7 <= log_4 u < 8)' % amp)
     report('Not in paper', 'consecutive periods of each edge, and the two '
            'edges, agree by x = 4^7 to within', 'about 2e-9',
@@ -484,7 +536,7 @@ def curves(D, recompute):
             u, v = uv[:, 0], uv[:, 1]
             k = abs(u) > 1e3
             dev = max(dev, abs(v[k]/u[k] - 1).max())
-    report('Fig. 9', 'v/u approaches 1 within (u -> +inf, curves from '
+    report('Fig. 8', 'v/u approaches 1 within (u -> +inf, curves from '
            'the zeros with |v| < 4)', 'about 1.3e-4',
            'max |v/u - 1| for |u| > 1e3: %.2e' % dev)
 
@@ -498,7 +550,7 @@ def curves(D, recompute):
         q = v[k]/u[k]
         q = np.where(q.imag > 0, q, np.conj(q))/fnum.OMEGA - 1
         ang = np.unwrap(np.angle(q))
-        report('Fig. 9, Sec. 8.2', 'v/u near omega (u -> -inf, '
+        report('Fig. 8, Sec. 9.2', 'v/u near omega (u -> -inf, '
                'from w = 0): radius of the loop about omega, turns per '
                'factor 4', 'about 7.5e-3; once',
                '|v/(omega u) - 1| in [%.5f, %.5f], centre %.1e; %.2f turns '
@@ -521,7 +573,7 @@ def curves(D, recompute):
         mine = np.interp(E[:, 1], np.log(u[k])/np.log(4), v[k]/u[k] - 1)
         ok = (E[:, 1] >= 3) & (E[:, 1] <= 7.9)
         worst = max(worst, abs(mine[ok] - E[ok, 2]).max())
-    report('Fig. 9 (consistency)', 'real sheets in double precision vs '
+    report('Fig. 8 (consistency)', 'real sheets in double precision vs '
            'the 60-digit edges, 4^3 <= u < 4^8', 'agree at plot scale '
            '1e-4', 'max |difference in v/u| = %.1e (linear interpolation '
            'between samples 1.03 apart)' % worst)
@@ -545,7 +597,7 @@ def curves(D, recompute):
             cs = '  '.join('%+d: %.1e' % (m, abs(c[m]))
                            for m in range(-3, 4))
             if sign > 0:
-                report('Sec. 6.1', 'xi very nearly a sinusoid of '
+                report('Sec. 6.3', 'xi nearly a sinusoid of '
                        'amplitude 1.31e-4: |c_k| of v/u - 1, '
                        '5 <= log_4 u <= 6', 'c_{+-1} dominant',
                        cs)
@@ -568,7 +620,7 @@ def curves(D, recompute):
                 with mp.workdps(60):
                     a, b = fnum.uv_from_w(mp.mpc(w.real, w.imag))
                 worst = max(worst, abs(v/u - complex(b)/complex(a)))
-    report('Fig. 9 (consistency)', 'complex sheets in double '
+    report('Fig. 8 (consistency)', 'complex sheets in double '
            'precision vs 60 digits', 'agree at plot scale',
            'max |difference in v/u| = %.1e' % worst)
 
@@ -589,10 +641,10 @@ def curves(D, recompute):
             dev = abs(r[far] - 1).max() if far.any() else np.nan
             rows.append(dev)
         G = np.array(G).max(0)
-        report('Sec. 8.2', 'complex sheets (level %d) become real: '
+        report('Sec. 9.2', 'complex sheets (level %d) become real: '
                'max |Im v| at log_4 u = 4..8' % lev,
                'v/u becomes real', ' '.join('%.1e' % x for x in G))
-    report('Sec. 8.2', 'complex sheets accumulate within the range of the '
+    report('Sec. 9.2', 'complex sheets accumulate within the range of the '
            'real edges', '|v/u - 1| <= 1.31e-4',
            'max |v/u - 1| for log_4 u > 6: %.3e' % np.nanmax(rows))
 
@@ -600,7 +652,7 @@ def curves(D, recompute):
 def complex_profile(D):
     """Not in paper: along the sheets with u -> -inf, v/u - omega is
     about omega xi(t + i pi/(3 log 4)), t = log_4|u|; so 1 + xi^C of
-    Conjecture 8.2(b) traces a near circle about omega."""
+    Conjecture 9.2(b) traces a near circle about omega."""
     up = D[D[:, 0] == 1]
     k = (up[:, 1] >= 7 - 1e-9) & (up[:, 1] < 8 - 1e-9)
     L, xi = up[k, 1], up[k, 2]
@@ -729,13 +781,13 @@ def real_basin(D):
             X1, Y1 = _highest(yin, yout, lo, hi)
             tips.append((X1, Y1) + P_inv(X1, Y1))
     (xo, yo, to, so), (xi, yi, ti, si) = tips
-    report('Sec. 7', 'right arm ends at the preimage under P of the '
+    report('Sec. 7.3', 'right arm ends at the preimage under P of the '
            'highest point of the outer boundary', '(3.44, -23.85); '
            '(-0.066, 1.722)', '(%s, %s); highest point (%s, %s); '
            '2 x %s = %s = mu' % (mp.nstr(to, 8), mp.nstr(so, 8),
                                 mp.nstr(xo, 6), mp.nstr(yo, 9),
                                 mp.nstr(yo, 9), mp.nstr(2*yo, 9)))
-    report('Sec. 7', 'tongue enters the left arm at the preimage under '
+    report('Sec. 7.3', 'tongue enters the left arm at the preimage under '
            'P of the highest point of the inner boundary',
            '(-3.94, -30.96); (0.068, -1.972)',
            '(%s, %s); highest point (%s, %s)'
@@ -745,13 +797,13 @@ def real_basin(D):
         c = si + 2*ti**2
         ins = [_in_basin_mp(ti + dx, -2*(ti + dx)**2 + c)
                for dx in (-0.01, 0.01)]
-    report('Sec. 7', 'just left of the tongue tip is outside B, '
+    report('Sec. 7.3', 'just left of the tongue tip is outside B, '
            'just right of it inside', 'yes',
            'outside left: %s, inside right: %s' % (not ins[0], ins[1]))
 
     up, lo = D[D[:, 0] == 1], D[D[:, 0] == -1]
     k = up[:, 1] >= 7
-    report('Sec. 5.2', 'range of xi', '|xi| <= 1.31e-4',
+    report('Sec. 6.3, Fig. 8', 'range of xi', '|xi| <= 1.31e-4',
            '%+.5e <= xi <= %+.5e (on 7 <= log_4 u <= 8)'
            % (min(up[k, 2].min(), lo[k, 2].min()),
               max(up[k, 2].max(), lo[k, 2].max())))
@@ -762,19 +814,19 @@ def real_basin(D):
     L7 = lo[(lo[:, 1] >= 7) & (lo[:, 1] < 8)]
     dif = max(abs(np.interp(np.mod(E[:, 1], 1), ph[o], R[o, 1], period=1)
                   - E[:, 2]).max() for E in (U7, L7))
-    report('Sec. 5.2', 'K maps the unstable branch of q to '
+    report('Prop. 6.2', 'K maps the unstable branch of q to '
            'v = u(1 + xi(log_4 u)), xi as in Prop. 6.2',
            'numerically', 'profile of K(branch) vs the edges on '
            '7 <= log_4 u < 8: max difference %.1e (sampling); '
            'max |profile| %.5e' % (dif, abs(R[:, 1]).max()))
     p = fnum.H_mp(mp.mpf(3)/2, 0, n=260, dps=120)
-    report('Sec. 5.2', 'p = H(3/2, 0)', '(-0.629, -2.239)',
+    report('Fig. 2', 'p = H(3/2, 0)', '(-0.629, -2.239)',
            '(%s, %s)' % (mp.nstr(p[0], 6), mp.nstr(p[1], 6)))
     return (to, so), (ti, si)
 
 
 # ------------------------------------------------------------------
-# Section 7 (Figure 7): the arms of the real basin.
+# Section 7.3 (Figure 6): the arms of the real basin.
 # ------------------------------------------------------------------
 def _runs(mask):
     m = np.r_[False, mask, False]
@@ -808,14 +860,14 @@ def left_arm(arm_end, tongue):
     for t in (-10, -100, -1000):
         a, b = fnum.H_mp(mp.mpf(t), 0, n=260, dps=120)
         zs.append('f(%d, 0) = %s' % (t, mp.nstr(a, 6)))
-    report('Sec. 7', 'the left arm is unbounded: f(t, 0) < t for t < 0',
+    report('Sec. 7.3', 'the left arm is unbounded: f(t, 0) < t for t < 0',
            'f(t, 0) < t', '; '.join(zs))
     with mp.workdps(60):
         ends, tongues = [arm_end], [tongue]
         for _ in range(2):
             ends.append(P_inv(*ends[-1]))
             tongues.append(P_inv(*tongues[-1]))
-    report('Sec. 7', 'upper strand ends, second tongue starts (images '
+    report('Sec. 7.3', 'upper strand ends, second tongue starts (images '
            'under P^{-1})', '(-47.7, -4546); (-61.9, -7676)',
            '(%s, %s); (%s, %s)' % tuple(mp.nstr(v, 6) for v in
                                        ends[1] + tongues[1]))
@@ -882,7 +934,7 @@ def hayes_wolf():
 def toy_model():
     import sympy as sp
     import model as T
-    report('Sec. 4.1', 'kappa, m, n', '0.72368, 0.38183, 4.44736',
+    report('Secs. 2.2, 4.1', 'kappa, m, n', '0.72368, 0.38183, 4.44736',
            '%.5f, %.5f, %.5f' % (T.kappa, T.m, T.n))
     a, b, t = 0.3, -0.7, 0.9
     a1, b1 = T.phi(a, b, t)
@@ -997,6 +1049,7 @@ def main():
     zeros(common.s_grid())
     D = edges_and_periods(args.recompute)
     edge_slopes(D)
+    zero_curve_rate(D)
     curves(D, args.recompute)
     complex_profile(D)
     graph_of_branch()
@@ -1009,6 +1062,7 @@ def main():
     tips = real_basin(D)
     left_arm(*tips)
     invariant_manifolds()
+    saddle_nonresonance()
     hayes_wolf()
     toy_model()
     toy_taylor_at_0()

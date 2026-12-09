@@ -1,11 +1,11 @@
-"""Figures 3, 4, 6, 9 and 8: the real zero curve of f, the profile xi,
-the ends of the real zero curve, the complex sheets, and the family
-P_{c,d}.
+"""Figures 3, 5, 7 and 8: the real zero curve of f, the ends of the real
+zero curve, the family P_{c,d}, and the complex sheets; and panel (b)
+of Figure 4, the profile xi, drawn by make_fig_sink.py.
 
   fig_zero_J      J = Omega n {x = 0}, its images P^n(J), n <= 6, their
                   height above U, and the arcs in linearized coordinates
-  fig_profile     xi with the flow-line crossings
-  fig_edges       v/u on the two ends of the real zero curve, against xi
+  fig_edges       (a) v/u on the two ends of the real zero curve, against
+                  xi; (b) log_10 |v/u - 1 - xi| on them
   fig_sheets_v    v/u along the complex sheets (u -> -inf, u -> +inf)
   fig_family      amplitude of xi_{c,d} across the family P_{c,d}
 
@@ -241,53 +241,56 @@ def fig_zero_J(xi, out=None):
     common.savefig(fig, common.figure_path('fig_zero_J', out), dpi=150)
 
 
-def fig_profile(xi, out=None):
-    """Figure 4: xi, with the crossings of the orange and green flow
-    lines (Corollary 7.2)."""
+def panel_profile(ax, xi):
+    """Panel (b) of Figure 4: 1 + xi against log_4 u, with its range,
+    the toy's diagonal, and the crossings of the orange and green flow
+    lines (Corollary 7.2).  Drawn by make_fig_sink.py."""
     from scipy.optimize import brentq
-    fig = plt.figure(figsize=(6.5, 2.75))
-    ax = fig.add_axes([0.11, 0.15, 0.86, 0.80])
     th = np.linspace(0, 2, 2000)
     ax.axhspan(1 + xi(th).min(), 1 + xi(th).max(), color='#efe6f5',
                zorder=0)
-    ax.plot(th, 1 + xi(th), color=PURPLE, lw=1.6,
-            label=r'$K(\mathbf{U})$: $v/u=1+\xi(\log_4u)$')
-    ax.axhline(1, color=PURPLE, lw=1, ls=(0, (4, 3)),
-               label=r'toy: $K_R(\mathbf{U}_R)$, $\xi_R\equiv0$')
-    for dl, col, nm in ((np.exp(-1e-4) - 1, ORANGE,
-                         r'ray of slope $e^{-10^{-4}}$'),
-                        (np.exp(1e-4) - 1, GREEN,
-                         r'ray of slope $e^{10^{-4}}$')):
-        ax.axhline(1 + dl, color=col, lw=1.1, label=nm)
+    ax.plot(th, 1 + xi(th), color=PURPLE, lw=1.4, zorder=3)
+    ax.axhline(1, color=PURPLE, lw=1, ls=(0, (4, 3)), zorder=2)
+    for dl, col in ((np.exp(-1e-4) - 1, ORANGE),
+                    (np.exp(1e-4) - 1, GREEN)):
+        ax.axhline(1 + dl, color=col, lw=1, zorder=1)
         g = lambda t: xi(t) - dl
         grid = np.linspace(0, 2, 801)
         v = g(grid)
         roots = [brentq(g, grid[i], grid[i + 1]) for i in range(800)
                  if v[i]*v[i + 1] < 0]
-        ax.plot(roots, [1 + dl]*len(roots), 'o', ms=4.5, mfc='w', mec=col,
-                mew=1.2, zorder=5)
-    ax.text(1.995, 1 + xi(th).max() + 8e-6, r'$1+\xi_+$', ha='right',
+        ax.plot(roots, [1 + dl]*len(roots), 'o', ms=3.4, mfc='w',
+                mec=col, mew=1, zorder=5)
+    ax.text(1.98, 1 + xi(th).max() + 8e-6, r'$1+\xi_+$', ha='right',
             va='bottom', fontsize=8, color=PURPLE)
-    ax.text(1.995, 1 + xi(th).min() - 8e-6, r'$1+\xi_-$', ha='right',
+    ax.text(1.98, 1 + xi(th).min() - 8e-6, r'$1+\xi_-$', ha='right',
             va='top', fontsize=8, color=PURPLE)
-    ax.set(xlim=(0, 2), ylim=(1 - 2e-4, 1 + 2.6e-4))
+    ax.set(xlim=(0, 2), ylim=(1 - 2.1e-4, 1 + 2.1e-4))
     ax.set_xticks([0, .5, 1, 1.5, 2])
+    ax.set_xticklabels(['0', '0.5', '1', '1.5', '2'])
     ax.set_yticks([0.9998, 0.9999, 1, 1.0001, 1.0002])
     ax.set_yticklabels(['0.9998', '0.9999', '1', '1.0001', '1.0002'])
     ax.minorticks_off()
     ax.set_xlabel(r'$\log_4 u$', labelpad=1)
-    ax.set_ylabel(r'$v/u$')
-    ax.legend(fontsize=7.6, ncol=2, frameon=False, loc='upper left')
-    common.savefig(fig, common.figure_path('fig_profile', out), dpi=150)
+    ax.set_ylabel(r'$v/u$', labelpad=1)
+    ax.set_title('(b) linearized coordinates', fontsize=9.5)
 
 
 def fig_edges(xi, E, out=None):
-    """Figure 6: v/u on the two ends of the real zero curve of f against
-    log_4 u, approaching 1 + xi (Theorem 7.6)."""
-    X0, X1 = 1.5, 5.5
-    LL = np.linspace(X0, X1, 4000)
-    fig = plt.figure(figsize=(6.5, 2.75))
-    a = fig.add_axes([0.11, 0.15, 0.86, 0.66])
+    """Figure 5, over 2 <= log_4 u <= 5: (a) v/u on the two ends of the
+    real zero curve of f against log_4 u, approaching 1 + xi; (b) their
+    relative vertical deviation log_10 |v/u - 1 - xi(log_4 u)|, from the
+    60-digit edges, along nearly parallel lines of slope
+    -(2 + kappa) log_10 4 (Theorem 7.7)."""
+    X0, X1 = 2.0, 5.0
+    D = common.edge_data(False)
+    fig = plt.figure(figsize=(6.5, 2.7))
+    left, right, gap, bottom, height = 0.105, 0.985, 0.115, 0.15, 0.68
+    total = right - left - gap
+    wa = total*2/3
+    a = fig.add_axes([left, bottom, wa, height])
+    b = fig.add_axes([left + wa + gap, bottom, total - wa, height])
+    LL = np.linspace(X0, X1, 3000)
     a.axhspan(1 + xi(LL).min(), 1 + xi(LL).max(), color='#efe6f5',
               zorder=0)
     a.axhline(1, color='0.45', lw=0.8, ls=(0, (4, 3)), zorder=1,
@@ -298,17 +301,30 @@ def fig_edges(xi, E, out=None):
                           (-1, BLUE, r'end $w\to w_-$')):
         a.plot(LL, 1 + E[side](LL), color=col, lw=.9, zorder=3, label=nm)
     a.set(xlim=(X0, X1), ylim=(1 - 2.6e-4, 1 + 2.6e-4))
-    a.set_xticks(np.arange(X0, X1 + 1e-9, 0.5))
+    a.set_xticks([2, 3, 4, 5])
     a.set_yticks([0.9998, 0.9999, 1, 1.0001, 1.0002])
     a.set_yticklabels(['0.9998', '0.9999', '1', '1.0001', '1.0002'])
     a.minorticks_off()
     a.set_xlabel(r'$\log_4 u$', labelpad=1)
-    a.set_ylabel(r'$v/u$')
+    a.set_ylabel(r'$v/u$', labelpad=1)
+    a.set_title('(a)', fontsize=9.5, loc='left')
+    for side, col in ((1, RED), (-1, BLUE)):
+        R = D[D[:, 0] == side]
+        k = (R[:, 1] >= X0 - 1e-9) & (R[:, 1] <= X1 + 1e-9)
+        b.plot(R[k, 1], np.log10(abs(R[k, 2] - xi(R[k, 1]))), color=col,
+               lw=.9)
+    b.set(xlim=(X0, X1), ylim=(-9, -1))
+    b.set_xticks([2, 3, 4, 5])
+    b.set_yticks([-8, -6, -4, -2])
+    b.minorticks_off()
+    b.set_xlabel(r'$\log_4 u$', labelpad=1)
+    b.set_ylabel(r'$\log_{10}|v/u-1-\xi|$', labelpad=1)
+    b.set_title('(b)', fontsize=9.5, loc='left')
     h, lab = a.get_legend_handles_labels()
-    order = [1, 2, 3, 0]
-    a.legend([h[i] for i in order], [lab[i] for i in order], fontsize=7.6,
-             ncol=4, frameon=False, loc='lower left',
-             bbox_to_anchor=(0, 1.02), borderaxespad=0)
+    order = [1, 0, 2, 3]
+    fig.legend([h[i] for i in order], [lab[i] for i in order],
+               fontsize=7.6, ncol=4, frameon=False, loc='upper center',
+               bbox_to_anchor=(0.54, 1.0))
     common.savefig(fig, common.figure_path('fig_edges', out), dpi=150)
 
 
@@ -426,7 +442,6 @@ def main(recompute=False):
     xi = xi_series()
     E = edges()
     fig_zero_J(xi)
-    fig_profile(xi)
     fig_edges(xi, E)
     fig_sheets_v()
     fig_family(family_data(recompute))

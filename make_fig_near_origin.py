@@ -1,7 +1,7 @@
-"""Figure: the branches and the orange and green flow lines near the
-sink 0, for Q (solid) and the toy map R (dashed), in the coordinates
-(x, y - x) (Corollary 6.4).  The whole window lies in both real
-basins, so it is shaded grey.
+"""Panel (a) of Figure 4, drawn by make_fig_sink.py: the branches and the
+orange and green flow lines near the sink 0, for Q (solid) and the toy
+map R (dashed), in the coordinates (x, y - x) (Corollary 6.4).  The
+whole window lies in both real basins, so it is shaded grey.
 
 The branch U of Q is sampled from the unstable parametrization
 phi(t) = (x(t), x(t/lambda_u)/2) of q, with P(phi(t)) = phi(lambda_u t)
@@ -10,15 +10,12 @@ pushed toward 0 by P.  The flow lines of Q are H(s, (1 + delta) s),
 with H from fnum; those of R, and U_R = H_R(diagonal), come from
 model.py.  The circles are the crossings of U with the two flow lines
 of Q, found as sign changes along U; there are two in each factor 4
-of x for each flow line (Corollary 7.2).  About 10 s.
-
-    python make_fig_near_origin.py [--out FILE.pdf]
+of x for each flow line (Corollary 7.2).
 """
 import numpy as np
 import mpmath as mp
 import matplotlib
 matplotlib.use('Agg')
-import matplotlib.pyplot as plt
 
 import fnum                     # noqa: E402
 import common                   # noqa: E402
@@ -74,9 +71,9 @@ def crossings(bx, by, lx, ly):
     return cx, np.interp(cx, lx, ly)
 
 
-def draw(out=None):
+def panel(ax):
+    """Draw panel (a) of Figure 4 on ax."""
     UX, UY = branch_of_Q()
-    fig, ax = plt.subplots(figsize=(3.2, 2.45))
     ax.set_facecolor(F5.GREY_FILL)      # the window lies in the basins
     ax.axhline(0, color='.7', lw=.6, ls=':', zorder=0)
     for slope, col in zip(F5.SLOPES, (ORANGE, GREEN)):
@@ -101,13 +98,5 @@ def draw(out=None):
                         r'$10^{-9}$'])
     ax.minorticks_off()
     ax.set_xlabel(r'$x$', labelpad=1)
-    ax.set_ylabel(r'$y-x$')
-    ax.set_title(r'$Q$ (solid) and $R$ (dashed) near the attractor',
-                 fontsize=9.5)
-    common.savefig(fig, common.figure_path('fig_near_origin', out),
-                   dpi=200)
-
-
-if __name__ == '__main__':
-    args = common.parser(__doc__).parse_args()
-    draw(args.out)
+    ax.set_ylabel(r'$y-x$', labelpad=1)
+    ax.set_title('(a) basin coordinates near the sink', fontsize=9.5)
